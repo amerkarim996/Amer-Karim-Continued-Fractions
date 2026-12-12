@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import C from '../lib.js';
+test('classic 43/19 example and intermediate approximations',()=>{const r=C.expand(43,19);assert.deepEqual(r.coefficients,['2','3','1','4']);assert.deepEqual(r.rows.map(x=>x.convergent),['2/1','7/3','9/4','43/19']);});
+test('proper fractions start with zero; unreduced inputs finish reduced',()=>{const r=C.expand(6,14);assert.equal(r.coefficients[0],'0');assert.equal(r.rows.at(-1).convergent,'3/7');});
+test('integers and zero finish in one line',()=>{assert.deepEqual(C.expand(12,3).coefficients,['4']);assert.equal(C.expand(0,7).rows[0].convergent,'0/1');});
+test('accepts Arabic and Persian digits',()=>assert.deepEqual(C.expand('٤٣','۱۹'),C.expand(43,19)));
+test('rejects zero denominator, negative, decimal, blank and overlong',()=>{assert.throws(()=>C.expand(1,0),/المقام/);for(const v of [-1,'','2.5','1234567'])assert.throws(()=>C.expand(v,5),/غير سالب/);});
+test('all small rational inputs finish at the original value',()=>{for(let n=0;n<50;n++)for(let d=1;d<50;d++){const r=C.expand(n,d);const [p,q]=r.rows.at(-1).convergent.split('/').map(Number);assert.equal(p*d,q*n);assert.equal(r.rows.at(-1).r,'0');}});
+test('browser library and unique IDs',()=>{const c={};c.self=c;vm.runInNewContext(readFileSync(new URL('../lib.js',import.meta.url),'utf8'),c);assert.equal(c.Continued.expand(43,19).rows.length,4);const h=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(h,/src="lib\.js\?v=1"/);assert.match(h,/Continued\.expand/);const ids=[...h.matchAll(/\sid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);});
